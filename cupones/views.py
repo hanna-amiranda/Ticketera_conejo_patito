@@ -33,12 +33,16 @@ def index(request):
     cupones = Cupon.objects.filter(disponible=True)
     # 🎟️ ¡Ordenados por fecha de canje! (El menos '-' hace que el más reciente salga primero)
     historial = Cupon.objects.filter(disponible=False).order_by('-fecha_canje')
+    # 🌸 Risas compartidas: del recuerdo más reciente al más antiguo.
     recuerdos = Recuerdo.objects.all().order_by('-fecha')
+    # 📚 Catálogo completo para el modal "Explorar Cupones": sin filtros ni límites.
+    todos_los_cupones = Cupon.objects.all().order_by('id')
 
     return render(request, 'cupones/index.html', {
         'cupones': cupones,
         'historial': historial,
-        'recuerdos': recuerdos
+        'recuerdos': recuerdos,
+        'todos_los_cupones': todos_los_cupones,
     })
 
 
@@ -90,6 +94,7 @@ def crear_recuerdo(request):
 
 @login_required
 def lista_recuerdos(request):
+    # 🌸 Del recuerdo más reciente al más antiguo (orden cronológico inverso).
     recuerdos = Recuerdo.objects.all().order_by('-fecha')
     return render(request, 'cupones/lista_recuerdos.html', {
         'recuerdos': recuerdos

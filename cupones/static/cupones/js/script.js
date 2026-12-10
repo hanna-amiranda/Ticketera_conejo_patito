@@ -70,6 +70,58 @@ function createHeart() {
 setInterval(createHeart, 700);
 
 /* ========================= */
+/* MODAL CATÁLOGO DE CUPONES */
+/* ========================= */
+
+const modalCatalogo = document.getElementById("modal-cupones");
+const botonAbrirCatalogo = document.getElementById("abrir-catalogo");
+
+if (modalCatalogo && botonAbrirCatalogo) {
+
+    let focoAnterior = null;
+
+    const abrirCatalogo = () => {
+        focoAnterior = document.activeElement;
+        modalCatalogo.hidden = false;
+        modalCatalogo.classList.add("is-open");
+        document.body.classList.add("modal-abierto");
+
+        const cerrar = modalCatalogo.querySelector(".modal-cupones__close");
+        if (cerrar) {
+            cerrar.focus();
+        }
+    };
+
+    const cerrarCatalogo = () => {
+        if (modalCatalogo.hidden) {
+            return;
+        }
+
+        modalCatalogo.hidden = true;
+        modalCatalogo.classList.remove("is-open");
+        document.body.classList.remove("modal-abierto");
+
+        if (focoAnterior && typeof focoAnterior.focus === "function") {
+            focoAnterior.focus();
+        }
+    };
+
+    botonAbrirCatalogo.addEventListener("click", abrirCatalogo);
+
+    // Cerrar con la X o al hacer clic fuera del panel (sobre el overlay).
+    modalCatalogo.querySelectorAll("[data-cerrar-modal]").forEach((elemento) => {
+        elemento.addEventListener("click", cerrarCatalogo);
+    });
+
+    // Cerrar con la tecla Esc.
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !modalCatalogo.hidden) {
+            cerrarCatalogo();
+        }
+    });
+}
+
+/* ========================= */
 /* BOTONES DE CUPONES */
 /* ========================= */
 

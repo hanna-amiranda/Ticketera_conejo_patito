@@ -57,8 +57,12 @@
 
         <a href="{% url 'detalle_recuerdo' r.id %}" class="cloud-card">
 
+            <span class="cloud-date">📅 {{ r.fecha|date:"d/m/Y" }}</span>
+
             {% if r.imagen %}
-            <img src="{{ r.imagen }}" class="cloud-img">
+            <img src="{{ r.imagen }}" class="cloud-img" alt="{{ r.titulo }}">
+            {% else %}
+            <span class="cloud-img cloud-img--placeholder" aria-hidden="true">🌸</span>
             {% endif %}
 
             <h3>{{ r.titulo }}</h3>

@@ -96,7 +96,7 @@
                 Un pequeño rincón mágico donde cada cupón guarda una experiencia especial para ti.
             </p>
 
-            <button class="hero-btn">
+            <button class="hero-btn" type="button" id="abrir-catalogo">
                 Explorar Cupones ✨
             </button>
         </div>
@@ -185,6 +185,61 @@
             </div>
         </div>
     </footer>
+
+    <!-- 💌 Modal con el catálogo completo de cupones -->
+    <div class="modal-cupones" id="modal-cupones" role="dialog" aria-modal="true"
+        aria-labelledby="modal-cupones-titulo" hidden>
+        <div class="modal-cupones__overlay" data-cerrar-modal></div>
+
+        <div class="modal-cupones__panel" role="document">
+            <header class="modal-cupones__header">
+                <div class="modal-cupones__heading">
+                    <h2 id="modal-cupones-titulo">Todos nuestros cupones 💜</h2>
+                    <p>Un catálogo completo de cada experiencia que guardamos para ti ✨</p>
+                </div>
+
+                <button class="modal-cupones__close" type="button" aria-label="Cerrar catálogo"
+                    data-cerrar-modal>
+                    &times;
+                </button>
+            </header>
+
+            <div class="modal-cupones__body">
+                <div class="catalogo-grid">
+
+                    {% for cupon in todos_los_cupones %}
+
+                    <article
+                        class="catalogo-card{% if not cupon.disponible %} catalogo-card--usado{% endif %}">
+                        <div class="catalogo-card__media">
+                            <img src="{% static 'cupones/images/' %}{{ cupon.imagen }}"
+                                alt="{{ cupon.titulo }}" class="catalogo-card__img" loading="lazy">
+                        </div>
+
+                        <div class="catalogo-card__info">
+                            <h3>{{ cupon.titulo }}</h3>
+                            <p>{{ cupon.descripcion }}</p>
+                        </div>
+
+                        {% if cupon.disponible %}
+                        <span class="catalogo-badge catalogo-badge--disponible">✨ Disponible</span>
+                        {% else %}
+                        <span class="catalogo-badge catalogo-badge--usado">
+                            💕 Ya canjeado{% if cupon.fecha_canje %} · {{ cupon.fecha_canje|date:"d/m/Y" }}{% endif %}
+                        </span>
+                        {% endif %}
+                    </article>
+
+                    {% empty %}
+
+                    <p class="catalogo-vacio">Aún no hay cupones en el catálogo 🌸</p>
+
+                    {% endfor %}
+
+                </div>
+            </div>
+        </div>
+    </div>
 
     <div id="hearts-container"></div>
 
