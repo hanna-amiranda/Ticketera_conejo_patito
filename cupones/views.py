@@ -1,22 +1,34 @@
-import os
-import uuid 
-from django.shortcuts import render, redirect, get_object_or_404
+import uuid
+from urllib.parse import quote
+
+from django.conf import settings
+from django.contrib.auth.decorators import login_required  # 🔑 ¡El candado de Django!
+from django.core.exceptions import ImproperlyConfigured
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.contrib.auth.decorators import login_required # 🔑 ¡El candado de Django!
-from supabase import create_client, Client
-from dotenv import load_dotenv # 👈 Importamos la librería para el archivo .env
 
-from .models import Cupon, Recuerdo
+from supabase import Client, create_client
+
 from .forms import RecuerdoForm
+from .models import Cupon, Recuerdo
 
-# 👈 Le decimos a Python que cargue los secretos del archivo .env local
-load_dotenv() 
+# Configuración de Supabase: solo se usa desde el servidor.
+# Se prefiere la service role key para Storage; la anon key no se expone al navegador.
+SUPABASE_URL = settings.SUPABASE_URL
+SUPABASE_KEY = settings.SUPABASE_SERVICE_ROLE_KEY or settings.SUPABASE_KEY
+SUPABASE_BUCKET = settings.SUPABASE_STORAGE_BUCKET
 
-# Configuración segura de Supabase (¡Ya no están en texto plano!)
-SUPABASE_URL = os.environ.get("SUPABASE_URL") 
-SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
 
-@login_required # 🔒 Obliga a loguearse para ver la app
+def _supabase_client() -> Client:
+    if not SUPABASE_URL or not SUPABASE_KEY:
+        raise ImproperlyConfigured(
+            "Faltan SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY (o SUPABASE_KEY) "
+            "en las variables de entorno."
+        )
+    return create_client(SUPABASE_URL, SUPABASE_KEY)
+
+
+@login_required  # 🔒 Obliga a loguearse para ver la app
 def index(request):
     cupones = Cupon.objects.filter(disponible=True)
     # 🎟️ ¡Ordenados por fecha de canje! (El menos '-' hace que el más reciente salga primero)
@@ -29,6 +41,7 @@ def index(request):
         'recuerdos': recuerdos
     })
 
+
 @login_required
 def canjear_cupon(request, cupon_id):
     cupon = get_object_or_404(Cupon, id=cupon_id)
@@ -38,27 +51,31 @@ def canjear_cupon(request, cupon_id):
 
     return redirect('index')
 
+
 @login_required
 def crear_recuerdo(request):
     if request.method == 'POST':
         form = RecuerdoForm(request.POST, request.FILES)
-        
+
         if form.is_valid():
             recuerdo = form.save(commit=False)
             foto_fisica = request.FILES.get('imagen')
 
             if foto_fisica:
-                supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
-                extension = foto_fisica.name.split('.')[-1]
+                supabase = _supabase_client()
+                extension = foto_fisica.name.rsplit('.', 1)[-1].lower()
                 nombre_unico = f"foto_{uuid.uuid4()}.{extension}"
 
-                supabase.storage.from_("fotos").upload(
+                supabase.storage.from_(SUPABASE_BUCKET).upload(
                     file=foto_fisica.read(),
                     path=nombre_unico,
                     file_options={"content-type": foto_fisica.content_type}
                 )
 
-                url_magica = f"{SUPABASE_URL}/storage/v1/object/public/fotos/{nombre_unico}"
+                url_magica = (
+                    f"{SUPABASE_URL.rstrip('/')}/storage/v1/object/public/"
+                    f"{SUPABASE_BUCKET}/{quote(nombre_unico)}"
+                )
                 recuerdo.imagen = url_magica
 
             recuerdo.save()
@@ -70,6 +87,7 @@ def crear_recuerdo(request):
         'form': form
     })
 
+
 @login_required
 def lista_recuerdos(request):
     recuerdos = Recuerdo.objects.all().order_by('-fecha')
@@ -77,11 +95,12 @@ def lista_recuerdos(request):
         'recuerdos': recuerdos
     })
 
+
 @login_required
 def detalle_recuerdo(request, id):
     # 👇 ¡Aquí está el arreglo del error NameError que tenías antes!
-    recuerdo = get_object_or_404(Recuerdo, id=id) 
-    
+    recuerdo = get_object_or_404(Recuerdo, id=id)
+
     return render(request, 'cupones/detalle_recuerdo.html', {
         'recuerdo': recuerdo
     })
