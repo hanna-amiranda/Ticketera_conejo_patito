@@ -4,6 +4,7 @@ from urllib.parse import quote
 from django.conf import settings
 from django.contrib.auth.decorators import login_required  # 🔑 ¡El candado de Django!
 from django.core.exceptions import ImproperlyConfigured
+from django.db.models import Count, Max
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
@@ -38,11 +39,37 @@ def index(request):
     # 📚 Catálogo completo para el modal "Explorar Cupones": sin filtros ni límites.
     todos_los_cupones = Cupon.objects.all().order_by('id')
 
+    # 📊 Evaluación de uso: ranking de cupones más canjeados.
+    # Se agrupa por título para agrupar cupones repetidos y se toma su último canje.
+    ranking_cupones = list(
+        historial.values('titulo')
+        .annotate(
+            total_canjes=Count('id'),
+            ultima_fecha=Max('fecha_canje'),
+        )
+        .order_by('-total_canjes', '-ultima_fecha', 'titulo')
+    )
+
+    max_canjes = ranking_cupones[0]['total_canjes'] if ranking_cupones else 0
+    for item in ranking_cupones:
+        # Ancho relativo de la barra respecto al cupón más usado.
+        item['porcentaje'] = (
+            round(item['total_canjes'] * 100 / max_canjes) if max_canjes else 0
+        )
+
+    estadisticas = {
+        'ranking': ranking_cupones,
+        'favorito': ranking_cupones[0]['titulo'] if ranking_cupones else None,
+        'total_canjes': sum(item['total_canjes'] for item in ranking_cupones),
+        'cupones_distintos': len(ranking_cupones),
+    }
+
     return render(request, 'cupones/index.html', {
         'cupones': cupones,
         'historial': historial,
         'recuerdos': recuerdos,
         'todos_los_cupones': todos_los_cupones,
+        'estadisticas': estadisticas,
     })
 
 

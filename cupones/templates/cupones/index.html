@@ -76,10 +76,171 @@
             color: #888;
             font-size: 14px;
         }
+
+        /* 📊 Evaluación de uso de cupones */
+        .estadisticas-container {
+            margin: 0 auto 40px;
+            max-width: 800px;
+            background: linear-gradient(135deg, #ffffff, #f7f1fb);
+            padding: 30px;
+            border-radius: 25px;
+            border: 1px solid #f0e6f7;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        .metricas-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .metrica-card {
+            background: #ffffff;
+            border: 1px solid #f0e6f7;
+            border-radius: 18px;
+            padding: 18px 14px;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(123, 31, 162, 0.05);
+        }
+
+        .metrica-icon {
+            display: block;
+            font-size: 1.5rem;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+
+        .metrica-valor {
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #5a32a3;
+            line-height: 1.25;
+            overflow-wrap: anywhere;
+        }
+
+        .metrica-label {
+            margin: 5px 0 0;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #9a8fb0;
+        }
+
+        .ranking-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .ranking-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: #ffffff;
+            border: 1px solid #f3ecf9;
+            border-radius: 16px;
+            padding: 14px 18px;
+            box-shadow: 0 3px 10px rgba(123, 31, 162, 0.04);
+        }
+
+        .ranking-pos {
+            flex: 0 0 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: #f4f2f9;
+            color: #7B1FA2;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .ranking-item--top .ranking-pos {
+            background: #7B1FA2;
+            color: #ffffff;
+        }
+
+        .ranking-body {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .ranking-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .ranking-head h4 {
+            margin: 0;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #333;
+            overflow-wrap: anywhere;
+        }
+
+        .ranking-count {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #7B1FA2;
+            white-space: nowrap;
+        }
+
+        .ranking-bar {
+            height: 8px;
+            margin-top: 8px;
+            background: #f0e6f7;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .ranking-bar-fill {
+            height: 100%;
+            min-width: 6px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #b57ad6, #7B1FA2);
+        }
+
+        .ranking-date {
+            display: block;
+            margin-top: 6px;
+            font-size: 0.72rem;
+            color: #9a8fb0;
+        }
+
+        .estadisticas-vacio {
+            margin: 0;
+            padding: 10px;
+            color: #7B1FA2;
+            font-size: 0.92rem;
+            font-weight: 500;
+        }
+
+        @media (max-width: 600px) {
+            .estadisticas-container {
+                padding: 20px;
+                border-radius: 20px;
+            }
+
+            .ranking-item {
+                padding: 12px 14px;
+            }
+        }
     </style>
 </head>
 
 <body>
+
+    <form method="post" action="{% url 'logout' %}" class="logout-form">
+        {% csrf_token %}
+        <button type="submit" class="logout-btn">Salir 💜</button>
+    </form>
 
     <img src="{% static 'cupones/images/bear.jpg' %}" class="floating bear-1" alt="osito">
     <img src="{% static 'cupones/images/cat.jpg' %}" class="floating cat-1" alt="gatito">
@@ -161,6 +322,61 @@
     </section>
 
     <footer class="footer">
+
+        <div class="estadisticas-container">
+            <h2 class="historial-title">Evaluación de Uso 📊</h2>
+
+            <div class="metricas-grid">
+                <div class="metrica-card">
+                    <span class="metrica-icon">🏆</span>
+                    <p class="metrica-valor">
+                        {% if estadisticas.favorito %}{{ estadisticas.favorito }}{% else %}—{% endif %}
+                    </p>
+                    <p class="metrica-label">Cupón favorito</p>
+                </div>
+
+                <div class="metrica-card">
+                    <span class="metrica-icon">💜</span>
+                    <p class="metrica-valor">{{ estadisticas.total_canjes }}</p>
+                    <p class="metrica-label">Deseos canjeados</p>
+                </div>
+
+                <div class="metrica-card">
+                    <span class="metrica-icon">🎟️</span>
+                    <p class="metrica-valor">{{ estadisticas.cupones_distintos }}</p>
+                    <p class="metrica-label">Cupones distintos</p>
+                </div>
+            </div>
+
+            <div class="ranking-list">
+                {% for item in estadisticas.ranking %}
+                <div class="ranking-item{% if forloop.first %} ranking-item--top{% endif %}">
+                    <span class="ranking-pos">{{ forloop.counter }}</span>
+
+                    <div class="ranking-body">
+                        <div class="ranking-head">
+                            <h4>{{ item.titulo }}</h4>
+                            <span class="ranking-count">
+                                {{ item.total_canjes }} canje{{ item.total_canjes|pluralize:"s" }}
+                            </span>
+                        </div>
+
+                        <div class="ranking-bar" role="img"
+                            aria-label="{{ item.titulo }}: {{ item.total_canjes }} canjes">
+                            <div class="ranking-bar-fill" style="width: {{ item.porcentaje }}%;"></div>
+                        </div>
+
+                        {% if item.ultima_fecha %}
+                        <span class="ranking-date">Último canje: {{ item.ultima_fecha|date:"d/m/Y - h:i A" }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <p class="estadisticas-vacio">Todavía no hay canjes que evaluar. ¡Empieza a usar tus cupones! 💜</p>
+                {% endfor %}
+            </div>
+        </div>
+
         <div class="historial-container">
             <h2 class="historial-title">Historial de Deseos ✨</h2>
 

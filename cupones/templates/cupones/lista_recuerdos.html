@@ -40,6 +40,11 @@
 
 <body>
 
+    <form method="post" action="{% url 'logout' %}" class="logout-form">
+        {% csrf_token %}
+        <button type="submit" class="logout-btn">Salir 💜</button>
+    </form>
+
     <div class="cloud-header">
         <h1>☁️ Risas Compartidas</h1>
 
